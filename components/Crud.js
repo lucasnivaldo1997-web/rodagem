@@ -1,0 +1,188 @@
+'use client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useApp } from './App';
+import Form from './Form';
+import { api } from '@/lib/backend';
+import { TABELAS } from '@/lib/schemas';
+import { brl, dataBR, num, n, hoje, somaDias } from '@/lib/calc';
+import { baixarCSV, numCSV } from '@/lib/csv';
+
+const POR_PAGINA = 50;
+
+// Mostra um valor na tabela de acordo com o tipo do campo
+export function mostra(c, r, base) {
+  const x = r[c.k];
+  if (c.t === 'veiculo') { const v = base.veiculos.find((y) => y.id === x); return v ? <span className="placa">{v.placa}</span> : '—'; }
+  if (c.t === 'motorista') return base.motoristas.find((y) => y.id === x)?.nome || '';
+  if (c.t === 'centro') return base.centros.find((y) => y.id === x)?.nome || '';
+  if (c.t === 'money') return brl(x);
+  if (c.t === 'num') return x === null || x === undefined || x === '' ? '' : num(x, c.k === 'litros' ? 2 : 0);
+  if (c.t === 'date') return dataBR(x);
+  if (c.t === 'bool') return x ? 'Sim' : 'Não';
+  if (c.k === 'placa') return <span className="placa">{x}</span>;
+  if (c.k === 'status') return <span className={'tag ' + ({ Ativo: 'ok', Paga: 'ok', 'A pagar': 'alerta', 'Em manutenção': 'alerta', Inativo: '', 'Em recurso': 'azul' }[x] || '')}>{x}</span>;
+  if (c.k === 'problemas') return x > 0 ? <span className="tag perigo">{x}</span> : <span className="tag ok">0</span>;
+  return x ?? '';
+}
+function textoCSV(c, r, base) {
+  const x = r[c.k];
+  if (c.t === 'veiculo') return base.veiculos.find((y) => y.id === x)?.placa || '';
+  if (c.t === 'motorista') return base.motoristas.find((y) => y.id === x)?.nome || '';
+  if (c.t === 'centro') return base.centros.find((y) => y.id === x)?.nome || '';
+  if (['money', 'num', 'int'].includes(c.t)) return numCSV(x);
+  if (c.t === 'date') return dataBR(x);
+  if (c.t === 'bool') return x ? 'Sim' : 'Não';
+  if (c.t === 'itens') return Object.entries(x || {}).filter(([, s]) => s === 'Problema').map(([k]) => k).join(', ');
+  return x ?? '';
+}
+
+export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra, linkLinha, formExtra, aoSalvar }) {
+  const def = TABELAS[tabela];
+  const router = useRouter();
+  const { base, podeLancar, admin, avisar, recarregarBase } = useApp();
+  const [rows, setRows] = useState(null);
+  const [de, setDe] = useState(somaDias(hoje(), -90));
+  const [ate, setAte] = useState(hoje());
+  const [busca, setBusca] = useState('');
+  const [centro, setCentro] = useState('');
+  const [extra, setExtra] = useState('');
+  const [ord, setOrd] = useState(def.ordem);
+  const [pag, setPag] = useState(0);
+  const [form, setForm] = useState(null);
+  const [apagar, setApagar] = useState(null);
+
+  const carregar = useCallback(async () => {
+    try {
+      const filtros = def.periodo ? [['data', 'gte', de], ['data', 'lte', ate]] : [];
+      setRows(await api.list(tabela, { filtros, ordem: def.ordem }));
+    } catch (e) { avisar(e.message, true); setRows([]); }
+  }, [tabela, de, ate, def, avisar]);
+  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => setPag(0), [busca, centro, extra, de, ate]);
+
+  const temVeic = def.campos.some((c) => c.t === 'veiculo');
+  const calc = useMemo(() => (rows && calcular ? calcular(rows) : {}), [rows, calcular]);
+  const vMap = useMemo(() => Object.fromEntries(base.veiculos.map((v) => [v.id, v])), [base.veiculos]);
+
+  const filtrados = useMemo(() => {
+    if (!rows) return [];
+    const q = busca.trim().toLowerCase();
+    let r = rows.filter((x) => {
+      if (centro) { const cc = temVeic ? vMap[x.veiculo_id]?.centro_custo_id : x.centro_custo_id; if (cc !== centro) return false; }
+      if (filtroExtra && extra && String(x[filtroExtra.k]) !== extra) return false;
+      if (!q) return true;
+      const v = vMap[x.veiculo_id];
+      const m = base.motoristas.find((y) => y.id === x.motorista_id);
+      const txt = [v?.placa, v?.modelo, m?.nome, ...def.campos.filter((c) => !c.t || c.t === 'select').map((c) => x[c.k])].join(' ').toLowerCase();
+      return txt.includes(q);
+    });
+    const [k, asc] = ord;
+    const val = (x) => (k === 'veiculo_id' ? vMap[x.veiculo_id]?.placa : calc[x.id]?.[k] ?? x[k]);
+    r = [...r].sort((a, b) => {
+      const A = val(a), B = val(b);
+      if (A === B) return 0; if (A == null || A === '') return 1; if (B == null || B === '') return -1;
+      return (typeof A === 'number' && typeof B === 'number' ? A - B : String(A).localeCompare(String(B), 'pt-BR', { numeric: true })) * (asc ? 1 : -1);
+    });
+    return r;
+  }, [rows, busca, centro, extra, ord, vMap, base.motoristas, def, temVeic, filtroExtra, calc]);
+
+  const cols = def.campos.filter((c) => c.lista || c.t === 'veiculo' || c.k === 'data');
+  const totalValor = def.campos.some((c) => c.k === 'valor') ? filtrados.reduce((s, r) => s + n(r.valor), 0) : null;
+  const pagina = filtrados.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
+  const paginas = Math.ceil(filtrados.length / POR_PAGINA);
+
+  async function salvar(o, id) {
+    if (id) await api.update(tabela, id, o);
+    else await api.insert(tabela, o);
+    setForm(null); avisar('Salvo!');
+    await carregar();
+    if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela) || o.km) recarregarBase();
+    aoSalvar?.();
+  }
+  async function excluir() {
+    try { await api.remove(tabela, apagar.id); avisar('Excluído.'); setApagar(null); carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); }
+    catch (e) { avisar(e.message, true); setApagar(null); }
+  }
+  function exportar() {
+    const cs = def.campos.filter((c) => !c.so || c.lista);
+    baixarCSV(`${tabela}-${hoje()}`, [...cs.map((c) => c.l), ...colunasExtra.map((c) => c.l)],
+      filtrados.map((r) => [...cs.map((c) => textoCSV(c, r, base)), ...colunasExtra.map((c) => c.csv ? c.csv(r, calc) : '')]));
+  }
+  const ordenar = (k) => setOrd(([k0, a]) => [k, k0 === k ? !a : true]);
+
+  return (
+    <>
+      <div className="cab">
+        <div><h1>{def.titulo}</h1><p className="mudo" style={{ margin: 0 }}>{rows ? `${filtrados.length} registro(s)` : 'Carregando…'}{totalValor !== null && rows ? ` · total ${brl(totalValor)}` : ''}</p></div>
+        <div className="acoes">
+          <button className="btn" onClick={exportar} disabled={!filtrados.length}>Exportar planilha</button>
+          {podeLancar && <button className="btn pri" onClick={() => setForm({})}>+ Novo {def.singular}</button>}
+        </div>
+      </div>
+      <div className="filtros">
+        <label className="busca">Buscar<input type="search" placeholder={temVeic ? 'Placa, modelo, motorista…' : 'Buscar…'} value={busca} onChange={(e) => setBusca(e.target.value)} /></label>
+        {def.periodo && <label>De<input type="date" value={de} onChange={(e) => e.target.value && setDe(e.target.value)} /></label>}
+        {def.periodo && <label>Até<input type="date" value={ate} onChange={(e) => e.target.value && setAte(e.target.value)} /></label>}
+        {(temVeic || def.campos.some((c) => c.t === 'centro')) && base.centros.length > 0 && (
+          <label>Centro de custo<select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Todos</option>{base.centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+        )}
+        {filtroExtra && <label>{filtroExtra.l}<select value={extra} onChange={(e) => setExtra(e.target.value)}><option value="">Todos</option>{filtroExtra.o.map((o) => <option key={o}>{o}</option>)}</select></label>}
+      </div>
+      <div className="tabela">
+        {rows === null ? <div className="vazio">Carregando…</div> : !filtrados.length ? (
+          <div className="vazio">Nenhum registro {rows.length ? 'com esses filtros' : 'ainda'}.{podeLancar && !rows.length && <><br /><br /><button className="btn pri" onClick={() => setForm({})}>+ Novo {def.singular}</button></>}</div>
+        ) : (
+          <>
+            <div className="scroll">
+              <table className="stack">
+                <thead><tr>
+                  {cols.map((c) => <th key={c.k} className={'ord' + (['money', 'num', 'int'].includes(c.t) ? ' n' : '')} onClick={() => ordenar(c.k)}>{c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
+                  {colunasExtra.map((c) => <th key={c.k} className="n ord" onClick={() => ordenar(c.k)}>{c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
+                  {(podeLancar || admin) && <th aria-label="Ações" />}
+                </tr></thead>
+                <tbody>
+                  {pagina.map((r) => (
+                    <tr key={r.id} className={linkLinha ? 'clicavel' : ''} onClick={linkLinha ? (e) => { if (!e.target.closest('button')) router.push(linkLinha(r)); } : undefined}>
+                      {cols.map((c) => <td key={c.k} data-l={c.l} className={['money', 'num', 'int'].includes(c.t) ? 'n' : ''}>{mostra(c, r, base)}</td>)}
+                      {colunasExtra.map((c) => <td key={c.k} data-l={c.l} className="n">{c.v(r, calc)}</td>)}
+                      {(podeLancar || admin) && (
+                        <td data-l="" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                          {podeLancar && <button className="lnk" onClick={() => setForm(r)}>Editar</button>}
+                          {admin && <button className="lnk del" onClick={() => setApagar(r)}>Excluir</button>}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {paginas > 1 && (
+              <div className="rodape-tab">
+                <span>Mostrando {pag * POR_PAGINA + 1} a {Math.min((pag + 1) * POR_PAGINA, filtrados.length)} de {filtrados.length}</span>
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button className="btn peq" disabled={!pag} onClick={() => setPag(pag - 1)}>Anterior</button>
+                  <button className="btn peq" disabled={pag >= paginas - 1} onClick={() => setPag(pag + 1)}>Próxima</button>
+                </span>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {form && (
+        <Form titulo={(form.id ? 'Editar ' : 'Novo ') + def.singular} campos={def.campos} inicial={form.id ? form : null}
+          onSalvar={salvar} onFechar={() => setForm(null)} extra={formExtra} />
+      )}
+      {apagar && (
+        <div className="modal-fundo" onMouseDown={(e) => e.target === e.currentTarget && setApagar(null)}>
+          <div className="modal">
+            <h2>Excluir este {def.singular}?</h2>
+            <p className="mudo">{tabela === 'veiculos' ? 'Todos os lançamentos deste veículo também serão apagados. ' : ''}Isso não pode ser desfeito.</p>
+            <div className="botoes"><button className="btn" onClick={() => setApagar(null)}>Cancelar</button><button className="btn perigo" onClick={excluir}>Excluir</button></div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
