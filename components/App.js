@@ -20,6 +20,7 @@ export default function App({ children }) {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
   const [perfil, setPerfil] = useState(null);
+  const [erroPerfil, setErroPerfil] = useState('');
   const [base, setBase] = useState({ veiculos: [], motoristas: [], centros: [], ok: false });
   const [toast, setToast] = useState(null);
   const [menu, setMenu] = useState(false);
@@ -36,7 +37,9 @@ export default function App({ children }) {
   useEffect(() => {
     if (user === undefined) return;
     if (!user) { setPerfil(null); if (!PUBLICAS.includes(path)) router.replace('/login'); return; }
-    api.perfil(user.id).then(setPerfil).catch(() => setPerfil(null));
+    setErroPerfil('');
+    api.perfil(user.id).then((p) => { if (!p) setErroPerfil('Seu perfil não foi encontrado no banco.'); setPerfil(p); })
+      .catch((e) => { setPerfil(null); setErroPerfil(e?.message || 'Erro ao carregar seu perfil.'); });
   }, [user]); // eslint-disable-line
 
   const recarregarBase = useCallback(async () => {
@@ -56,6 +59,17 @@ export default function App({ children }) {
   const valor = { user, perfil, podeLancar, admin, base, recarregarBase, avisar };
 
   if (PUBLICAS.includes(path)) return <Ctx.Provider value={valor}>{children}{toast && <Toast t={toast} />}</Ctx.Provider>;
+  if (user && erroPerfil && !perfil) return (
+    <div className="aguarde">
+      <div className="caixa">
+        <Marca />
+        <h1>Não consegui abrir sua conta</h1>
+        <p>{erroPerfil}</p>
+        <p className="mudo">Avise o administrador do sistema.</p>
+        <button className="btn" onClick={() => api.sair()}>Sair</button>
+      </div>
+    </div>
+  );
   if (user === undefined || (user && perfil === null && !DEMO)) return <div className="carregando">Carregando…</div>;
   if (!user) return <div className="carregando">Abrindo a tela de login…</div>;
   if (perfil && !perfil.ativo) return (

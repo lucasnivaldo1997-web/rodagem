@@ -219,3 +219,11 @@ drop policy if exists ver_perfis on public.perfis;
 drop policy if exists admin_edita_perfis on public.perfis;
 create policy ver_perfis on public.perfis for select to authenticated using (id = auth.uid() or public.pode_ler());
 create policy admin_edita_perfis on public.perfis for update to authenticated using (public.e_admin()) with check (public.e_admin());
+
+-- ========== Permissões de tabela ==========
+-- Projetos novos do Supabase não liberam as tabelas automaticamente para usuários logados.
+-- As regras acima (RLS) continuam decidindo o que cada perfil pode ver e mexer.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
