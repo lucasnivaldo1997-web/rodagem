@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from './App';
 import { brl, n, num, ITENS_CHECKLIST } from '@/lib/calc';
 import { api } from '@/lib/backend';
+import { abrirFoto } from './Crud';
 
 // Formulário genérico: monta os campos a partir da definição em lib/schemas.js
 export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extra, multiVeiculo }) {
@@ -149,9 +150,7 @@ function CampoFoto({ id, valor, onChange }) {
     try { onChange(await api.enviarFoto(f)); } catch (e2) { setErro(e2.message); }
     setEnviando(false);
   }
-  async function ver() {
-    try { window.open(await api.linkFoto(valor), '_blank', 'noopener'); } catch (e2) { setErro(e2.message); }
-  }
+  const ver = () => abrirFoto(valor, setErro);
   return (
     <span className="foto-campo">
       {valor ? (

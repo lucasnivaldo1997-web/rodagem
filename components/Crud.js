@@ -10,9 +10,15 @@ import { baixarCSV, numCSV } from '@/lib/csv';
 
 const POR_PAGINA = 50;
 
+// Abre a janela na hora do toque (o iPhone bloqueia janelas abertas depois de esperar a internet)
+export function abrirFoto(caminho, erro) {
+  const w = window.open('', '_blank');
+  api.linkFoto(caminho).then((url) => { if (w) w.location.href = url; else location.href = url; })
+    .catch((e) => { w?.close(); erro(e.message); });
+}
 function VerFoto({ caminho }) {
   const { avisar } = useApp();
-  return <button type="button" className="lnk" onClick={async () => { try { window.open(await api.linkFoto(caminho), '_blank', 'noopener'); } catch (e) { avisar(e.message, true); } }}>📎 Ver</button>;
+  return <button type="button" className="lnk" onClick={() => abrirFoto(caminho, (m) => avisar(m, true))}>📎 Ver</button>;
 }
 
 // Mostra um valor na tabela de acordo com o tipo do campo
@@ -189,7 +195,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
       {apagar && (
         <div className="modal-fundo" onMouseDown={(e) => e.target === e.currentTarget && setApagar(null)}>
           <div className="modal">
-            <h2>Excluir este {def.singular}?</h2>
+            <h2>Excluir {def.fem ? 'esta' : 'este'} {def.singular}?</h2>
             <p className="mudo">{tabela === 'veiculos' ? 'Todos os lançamentos deste veículo também serão apagados. ' : ''}Isso não pode ser desfeito.</p>
             <div className="botoes"><button className="btn" onClick={() => setApagar(null)}>Cancelar</button><button className="btn perigo" onClick={excluir}>Excluir</button></div>
           </div>
