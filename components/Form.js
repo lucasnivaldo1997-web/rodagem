@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from './App';
 import { brl, n, num, ITENS_CHECKLIST } from '@/lib/calc';
 import { api } from '@/lib/backend';
-import { abrirFoto } from './Crud';
+import { abrirFoto, listaFotos } from './Crud';
 
 // Formulário genérico: monta os campos a partir da definição em lib/schemas.js
 export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extra, multiVeiculo }) {
@@ -142,30 +142,31 @@ export function dicaAbastecimento(v, veic) {
   return p.length ? <p className="dica">{p.join(' · ')}</p> : null;
 }
 
-// Campo de foto do comprovante: no celular abre a câmera ou a galeria
+// Campo de comprovantes: aceita vários arquivos (foto, print ou PDF); no celular abre a câmera ou a galeria
 function CampoFoto({ id, valor, onChange }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const lista = listaFotos(valor);
   async function escolher(e) {
-    const f = e.target.files?.[0]; e.target.value = '';
-    if (!f) return;
+    const fs = [...(e.target.files || [])]; e.target.value = '';
+    if (!fs.length) return;
     setErro(''); setEnviando(true);
-    try { onChange(await api.enviarFoto(f)); } catch (e2) { setErro(e2.message); }
+    const novos = [];
+    try { for (const f of fs) novos.push(await api.enviarFoto(f)); } catch (e2) { setErro(e2.message); }
+    if (novos.length) onChange([...lista, ...novos].join('|'));
     setEnviando(false);
   }
-  const ver = () => abrirFoto(valor, setErro);
   return (
     <span className="foto-campo">
-      {valor ? (
-        <>
-          <span className="tag ok">Comprovante anexado</span>
-          <button type="button" className="btn" onClick={ver}>Ver</button>
-          <button type="button" className="btn" onClick={() => onChange('')}>Tirar</button>
-        </>
-      ) : (
-        <label className="btn" htmlFor={id} style={{ cursor: 'pointer' }}>{enviando ? 'Enviando…' : '📷 Tirar foto ou escolher arquivo'}</label>
-      )}
-      <input id={id} type="file" accept="image/*,application/pdf" onChange={escolher} disabled={enviando} style={{ display: 'none' }} />
+      {lista.map((c, i) => (
+        <span key={c} className="foto-item">
+          <span className="tag ok">Anexo {i + 1}</span>
+          <button type="button" className="btn" onClick={() => abrirFoto(c, setErro)}>Ver</button>
+          <button type="button" className="btn" onClick={() => onChange(lista.filter((x) => x !== c).join('|'))}>Tirar</button>
+        </span>
+      ))}
+      <label className="btn" htmlFor={id} style={{ cursor: 'pointer' }}>{enviando ? 'Enviando…' : lista.length ? '+ Adicionar outro' : '📷 Tirar foto ou escolher arquivos'}</label>
+      <input id={id} type="file" multiple accept="image/*,application/pdf" onChange={escolher} disabled={enviando} style={{ display: 'none' }} />
       {erro && <small style={{ color: 'var(--perigo)' }}>{erro}</small>}
     </span>
   );

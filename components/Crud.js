@@ -46,9 +46,14 @@ export function abrirFoto(caminho, erro) {
   api.linkFoto(caminho).then((url) => { if (w) w.location.href = url; else location.href = url; })
     .catch((e) => { w?.close(); erro(e.message); });
 }
+// Vários comprovantes ficam no mesmo campo, separados por "|"
+export const listaFotos = (x) => String(x || '').split('|').filter(Boolean);
 function VerFoto({ caminho }) {
   const { avisar } = useApp();
-  return <button type="button" className="lnk" onClick={() => abrirFoto(caminho, (m) => avisar(m, true))}>📎 Ver</button>;
+  const l = listaFotos(caminho);
+  const abre = (c) => abrirFoto(c, (m) => avisar(m, true));
+  if (l.length === 1) return <button type="button" className="lnk" onClick={() => abre(l[0])}>📎 Ver</button>;
+  return <span style={{ whiteSpace: 'nowrap' }}>📎 {l.map((c, i) => <button key={c} type="button" className="lnk" onClick={() => abre(c)}>{i + 1} </button>)}</span>;
 }
 
 // Mostra um valor na tabela de acordo com o tipo do campo
@@ -77,7 +82,7 @@ function textoCSV(c, r, base) {
   if (['money', 'num', 'int'].includes(c.t)) return numCSV(x);
   if (c.t === 'date') return dataBR(x);
   if (c.t === 'bool') return x ? 'Sim' : 'Não';
-  if (c.t === 'foto') return x ? 'Sim' : '';
+  if (c.t === 'foto') return x ? (listaFotos(x).length > 1 ? `Sim (${listaFotos(x).length})` : 'Sim') : '';
   if (c.t === 'parcela') return r.parcelas > 1 ? `${r.parcela}/${r.parcelas}` : '';
   if (c.t === 'itens') return Object.entries(x || {}).filter(([, s]) => s === 'Problema').map(([k]) => k).join(', ');
   return x ?? '';
@@ -161,7 +166,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
     aoSalvar?.();
   }
   async function excluir(todas) {
-    try { if (apagar.compra_id && todas === true) await api.removeOnde(tabela, 'compra_id', apagar.compra_id); else await api.remove(tabela, apagar.id); if (apagar.comprovante && (!apagar.compra_id || todas === true)) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
+    try { if (apagar.compra_id && todas === true) await api.removeOnde(tabela, 'compra_id', apagar.compra_id); else await api.remove(tabela, apagar.id); if (apagar.comprovante && (!apagar.compra_id || todas === true)) listaFotos(apagar.comprovante).forEach((c) => api.apagarFoto(c).catch(() => {})); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
     catch (e) { avisar(e.message, true); setApagar(null); }
   }
   function exportar() {
