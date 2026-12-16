@@ -129,7 +129,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
         <div><h1>{def.titulo}</h1><p className="mudo" style={{ margin: 0 }}>{rows ? `${filtrados.length} registro(s)` : 'Carregando…'}{totalValor !== null && rows ? ` · total ${brl(totalValor)}` : ''}</p></div>
         <div className="acoes">
           <button className="btn" onClick={exportar} disabled={!filtrados.length}>Exportar planilha</button>
-          {podeLancar && <button className="btn pri" onClick={() => setForm({})}>+ Novo {def.singular}</button>}
+          {podeLancar && <button className="btn pri" onClick={() => setForm({})}>+ {def.fem ? 'Nova' : 'Novo'} {def.singular}</button>}
         </div>
       </div>
       <div className="filtros">
@@ -143,7 +143,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
       </div>
       <div className="tabela">
         {rows === null ? <div className="vazio">Carregando…</div> : !filtrados.length ? (
-          <div className="vazio">Nenhum registro {rows.length ? 'com esses filtros' : 'ainda'}.{podeLancar && !rows.length && <><br /><br /><button className="btn pri" onClick={() => setForm({})}>+ Novo {def.singular}</button></>}</div>
+          <div className="vazio">Nenhum registro {rows.length ? 'com esses filtros' : 'ainda'}.{podeLancar && !rows.length && <><br /><br /><button className="btn pri" onClick={() => setForm({})}>+ {def.fem ? 'Nova' : 'Novo'} {def.singular}</button></>}</div>
         ) : (
           <>
             <div className="scroll">
@@ -183,7 +183,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
       </div>
 
       {form && (
-        <Form titulo={(form.id ? 'Editar ' : 'Novo ') + def.singular} campos={def.campos} inicial={form.id ? form : null}
+        <Form titulo={(form.id ? 'Editar ' : def.fem ? 'Nova ' : 'Novo ') + def.singular} campos={def.campos} inicial={form.id ? form : null}
           onSalvar={salvar} onFechar={() => setForm(null)} extra={formExtra} />
       )}
       {apagar && (

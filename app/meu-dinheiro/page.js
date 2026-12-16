@@ -88,9 +88,9 @@ export default function MeuDinheiro() {
               <div><span>Guardei no mês</span><b>{brl(a.guardei - a.retirei)}</b></div>
               <div><span>Total guardado</span><b>{brl(a.guardado)}</b></div>
             </div>
-            <p style={{ margin: '14px 0 0', color: 'var(--ceu)', fontSize: 14 }}>
-              Gastos pessoais: <b>{brl(a.pessoal)}</b> · Veículos: <b>{brl(a.veiculos)}</b>{' '}
-              <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', marginLeft: 8 }}><input type="checkbox" checked={comVeic} onChange={(e) => trocaVeic(e.target.checked)} /> contar os veículos no “gastei”</label>
+            <p style={{ margin: '14px 0 0', color: 'var(--ceu)', fontSize: 14, display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center' }}>
+              <span>Gastos pessoais: <b>{brl(a.pessoal)}</b> · Veículos: <b>{brl(a.veiculos)}</b></span>
+              <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={comVeic} onChange={(e) => trocaVeic(e.target.checked)} /> contar os veículos no “gastei”</label>
             </p>
           </>
         )}
