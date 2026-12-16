@@ -4,8 +4,10 @@ import { useApp } from '@/components/App';
 import { api } from '@/lib/backend';
 import { brl, num, n, mesAtual, fimDoMes, somaMeses, somaDias, calcConsumo, nomeMes, hoje } from '@/lib/calc';
 import { baixarCSV, numCSV } from '@/lib/csv';
+import { PESSOAL } from '@/lib/config';
 
-const GRUPOS = [['veiculo', 'Veículo'], ['centro', 'Centro de custo'], ['mes', 'Mês'], ['motorista', 'Motorista'], ['tipo', 'Tipo de veículo'], ['categoria', 'Categoria de gasto']];
+const TODOS = [['veiculo', 'Veículo'], ['centro', 'Centro de custo'], ['mes', 'Mês'], ['motorista', 'Motorista'], ['tipo', 'Tipo de veículo'], ['categoria', 'Categoria de gasto']];
+const GRUPOS = PESSOAL ? TODOS.filter(([k]) => ['veiculo', 'mes', 'categoria'].includes(k)) : TODOS;
 
 export default function Relatorios() {
   const { base, avisar } = useApp();
@@ -75,7 +77,7 @@ export default function Relatorios() {
         <label>Agrupar por<select value={grupo} onChange={(e) => setGrupo(e.target.value)}>{GRUPOS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label>De<input type="month" value={de} onChange={(e) => e.target.value && setDe(e.target.value)} /></label>
         <label>Até<input type="month" value={ate} onChange={(e) => e.target.value && setAte(e.target.value)} /></label>
-        {base.centros.length > 0 && <label>Centro de custo<select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Todos</option>{base.centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+        {!PESSOAL && base.centros.length > 0 && <label>Centro de custo<select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Todos</option>{base.centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
       </div>
       <div className="tabela">
         {!d ? <div className="vazio">Carregando…</div> : !linhas.length ? <div className="vazio">Nenhum lançamento nesse período.</div> : (

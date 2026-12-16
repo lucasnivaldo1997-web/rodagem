@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, DEMO } from '@/lib/backend';
 import { Marca, useApp } from '@/components/App';
+import { PESSOAL } from '@/lib/config';
 
 export default function Login() {
   const router = useRouter();
@@ -38,8 +39,8 @@ export default function Login() {
       <section className="lado">
         <Marca />
         <div>
-          <h1>A frota inteira, <b>em um só lugar.</b></h1>
-          <p>Abastecimentos, manutenções, multas, checklists e custos por veículo e centro de custo, com avisos antes de vencer.</p>
+          <h1>{PESSOAL ? <>Quanto custa o seu carro, <b>na ponta do lápis.</b></> : <>A frota inteira, <b>em um só lugar.</b></>}</h1>
+          <p>{PESSOAL ? 'Abastecimentos, manutenções, multas e documentos de cada veículo, com consumo, custo por km e avisos antes de vencer.' : 'Abastecimentos, manutenções, multas, checklists e custos por veículo e centro de custo, com avisos antes de vencer.'}</p>
         </div>
         <svg className="estrada" viewBox="0 0 520 170" aria-hidden="true">
           <path d="M0 150 C 140 150, 200 40, 520 30" stroke="#123457" strokeWidth="44" fill="none" />
@@ -63,7 +64,7 @@ export default function Login() {
         {erro && <p className="tag perigo" role="alert" style={{ whiteSpace: 'normal' }}>{erro}</p>}
         <button className="btn pri" disabled={enviando}>{enviando ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Enviar link'}</button>
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          {modo !== 'entrar' ? <button type="button" className="lnk" onClick={() => setModo('entrar')}>Voltar para entrar</button> : <button type="button" className="lnk" onClick={() => setModo('criar')}>Criar uma conta</button>}
+          {modo !== 'entrar' ? <button type="button" className="lnk" onClick={() => setModo('entrar')}>Voltar para entrar</button> : (PESSOAL ? <span /> : <button type="button" className="lnk" onClick={() => setModo('criar')}>Criar uma conta</button>)}
           {modo === 'entrar' && <button type="button" className="lnk" onClick={() => setModo('esqueci')}>Esqueci a senha</button>}
         </div>
       </form>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/components/App';
 import { api } from '@/lib/backend';
+import { PESSOAL } from '@/lib/config';
 import { brl, num, n, mesAtual, mesesAte, fimDoMes, nomeMes, calcConsumo, custosPorVeiculo, montaAlertas, somaDias, hoje } from '@/lib/calc';
 
 const CORES = [['combustivel', 'Combustível', 'c-comb'], ['manutencao', 'Manutenção', 'c-man'], ['despesas', 'Outras despesas', 'c-desp'], ['multas', 'Multas', 'c-mul']];
@@ -45,21 +46,26 @@ export default function Painel() {
     const ranking = Object.entries(atual.porVeic).map(([id, l]) => ({ v: vMap[id], ...l })).filter((x) => x.v).sort((a, b) => b.total - a.total);
     const porCentro = {};
     for (const x of ranking) { const k = x.v.centro_custo_id || ''; porCentro[k] = (porCentro[k] || 0) + x.total; }
+    const mesAtualRows = (arr) => arr.filter(noMes(mes));
+    const porCategoria = {};
+    for (const x of mesAtualRows(d.abastecimentos)) porCategoria['Combustível'] = (porCategoria['Combustível'] || 0) + n(x.valor);
+    for (const x of mesAtualRows(d.despesas)) { const k = x.categoria || x.tipo; porCategoria[k] = (porCategoria[k] || 0) + n(x.valor); }
+    for (const x of mesAtualRows(d.multas)) porCategoria['Multas'] = (porCategoria['Multas'] || 0) + n(x.valor);
     const abaixoMeta = ranking.filter((x) => x.v.meta_km_l && x.kml && x.kml < n(x.v.meta_km_l) * 0.9);
     const alertas = montaAlertas({
       veiculos: base.veiculos.filter((v) => vSel.has(v.id)), motoristas: centro ? base.motoristas.filter((m) => m.centro_custo_id === centro) : base.motoristas,
       lembretes: d.lembretes.filter(doVeic), multas: d.multas.filter(doVeic), checklists: d.checklists.filter(doVeic),
     });
-    return { porMes, atual, ranking, porCentro, abaixoMeta, alertas, frota: vSel.size };
-  }, [d, base, centro, meses]);
+    return { porMes, atual, ranking, porCentro: PESSOAL ? porCategoria : porCentro, abaixoMeta, alertas, frota: vSel.size };
+  }, [d, base, centro, meses, mes]);
 
   if (!base.veiculos.length) return (
     <div className="faixa">
       <h1>Bem-vindo ao Rodagem</h1>
-      <p>Comece cadastrando os veículos da frota. Se você já tem uma planilha com as placas, use a importação para trazer tudo de uma vez.</p>
+      <p>{PESSOAL ? 'Comece cadastrando os seus veículos. Depois é só lançar abastecimentos e gastos que o painel calcula consumo, custo por km e o total do mês.' : 'Comece cadastrando os veículos da frota. Se você já tem uma planilha com as placas, use a importação para trazer tudo de uma vez.'}</p>
       <div className="rapidos" style={{ margin: 0 }}>
         <Link className="btn pri" href="/veiculos">Cadastrar veículos</Link>
-        <Link className="btn" href="/importar">Importar planilha</Link>
+        {!PESSOAL && <Link className="btn" href="/importar">Importar planilha</Link>}
       </div>
     </div>
   );
@@ -73,10 +79,10 @@ export default function Painel() {
     <>
       <section className="faixa">
         <div className="linha-topo">
-          <div><h1>Custos de {nomeMes(mes)}</h1><span style={{ color: 'var(--ceu)' }}>{r ? `${r.frota} veículos${centro ? ' neste centro de custo' : ' na frota'}` : ''}</span></div>
+          <div><h1>Custos de {nomeMes(mes)}</h1><span style={{ color: 'var(--ceu)' }}>{r ? PESSOAL ? `${r.frota} veículo(s)` : `${r.frota} veículos${centro ? ' neste centro de custo' : ' na frota'}` : ''}</span></div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <label>Mês<input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></label>
-            {base.centros.length > 0 && <label>Centro de custo<select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Todos</option>{base.centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
+            {!PESSOAL && base.centros.length > 0 && <label>Centro de custo<select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Todos</option>{base.centros.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>}
           </div>
         </div>
         {!a ? <p>Carregando…</p> : (
@@ -100,7 +106,7 @@ export default function Painel() {
           <Link className="btn" href="/abastecimentos">+ Abastecimento</Link>
           <Link className="btn" href="/despesas">+ Gasto ou manutenção</Link>
           <Link className="btn" href="/multas">+ Multa</Link>
-          <Link className="btn" href="/checklists">+ Checklist</Link>
+          {!PESSOAL && <Link className="btn" href="/checklists">+ Checklist</Link>}
         </div>
       )}
 
@@ -136,7 +142,7 @@ export default function Painel() {
           </section>
 
           <section className="cartao">
-            <h2>Veículos que mais gastaram no mês</h2>
+            <h2>{PESSOAL ? 'Gasto por veículo no mês' : 'Veículos que mais gastaram no mês'}</h2>
             {r.ranking.length ? (
               <div className="barras">
                 {r.ranking.slice(0, 10).map((x) => (
@@ -151,12 +157,12 @@ export default function Painel() {
           </section>
 
           <section className="cartao">
-            <h2>Gasto por centro de custo</h2>
+            <h2>{PESSOAL ? 'Gasto por categoria no mês' : 'Gasto por centro de custo'}</h2>
             {Object.keys(r.porCentro).length ? (
               <div className="barras">
                 {Object.entries(r.porCentro).sort((x, y) => y[1] - x[1]).map(([id, t]) => (
                   <div key={id} className="item">
-                    <div className="topo"><span>{base.centros.find((c) => c.id === id)?.nome || 'Sem centro de custo'}</span><b>{brl(t)}</b></div>
+                    <div className="topo"><span>{PESSOAL ? id : base.centros.find((c) => c.id === id)?.nome || 'Sem centro de custo'}</span><b>{brl(t)}</b></div>
                     <div className="trilho"><i className="c-comb" style={{ width: `${(t / maxCentro) * 100}%`, background: 'var(--mar)' }} /></div>
                   </div>
                 ))}

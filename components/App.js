@@ -3,16 +3,23 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, DEMO, resetDemo } from '@/lib/backend';
+import { PESSOAL } from '@/lib/config';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-const MENU = [
+const MENU_EMPRESA = [
   ['Visão geral', [['/', 'Painel'], ['/relatorios', 'Relatórios']]],
   ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas'], ['/checklists', 'Checklists']]],
   ['Controle', [['/lembretes', 'Lembretes de manutenção'], ['/veiculos', 'Veículos'], ['/motoristas', 'Motoristas'], ['/centros', 'Centros de custo']]],
   ['Administração', [['/importar', 'Importar planilha', 'lancar'], ['/usuarios', 'Usuários', 'admin']]],
 ];
+const MENU_PESSOAL = [
+  ['Visão geral', [['/', 'Painel'], ['/relatorios', 'Relatórios']]],
+  ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas']]],
+  ['Meus veículos', [['/veiculos', 'Veículos'], ['/lembretes', 'Lembretes de manutenção']]],
+];
+const MENU = PESSOAL ? MENU_PESSOAL : MENU_EMPRESA;
 const PUBLICAS = ['/login', '/senha'];
 
 export default function App({ children }) {
@@ -104,7 +111,7 @@ export default function App({ children }) {
           </nav>
           <div className="quem">
             <b>{perfil?.nome}</b>
-            <span>{{ admin: 'Administrador', lancador: 'Lançador', leitor: 'Somente leitura' }[perfil?.papel]}</span>
+            {!PESSOAL && <span>{{ admin: 'Administrador', lancador: 'Lançador', leitor: 'Somente leitura' }[perfil?.papel]}</span>}
             {DEMO ? (
               <button className="lnk claro" onClick={() => { resetDemo(); location.reload(); }}>Recriar dados de exemplo</button>
             ) : (
