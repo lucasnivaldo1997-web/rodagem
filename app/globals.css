@@ -207,3 +207,21 @@ tfoot td { font-weight: 800; background: #f6faf9; border-top: 2px solid var(--li
 .abas button.ativa { background: var(--mar); border-color: var(--mar); color: #fff; }
 .obs { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--mudo); font-size: 14px; }
 @media (max-width: 700px) { .obs { max-width: none; white-space: normal; } }
+
+/* lista compacta: texto longo em uma linha só (o resto aparece no Editar) */
+.corta { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compacta td.m { display: none; }
+@media (max-width: 700px) {
+  .stack.compacta, .stack.compacta tbody { display: block; width: 100%; }
+  .stack.compacta tr { display: block; padding: 8px 14px; }
+  .stack.compacta td { display: none; }
+  .stack.compacta td.m { display: block; padding: 0; }
+  .stack.compacta td.m::before { content: none; }
+  .m1 { display: flex; gap: 10px; align-items: baseline; }
+  .m1 .corta { flex: 1; min-width: 0; max-width: none; font-weight: 600; }
+  .m1 b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .m2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 13px; color: var(--mudo); }
+  .m2 .tag { font-size: 12px; padding: 0 8px; }
+  .m2 .m3 { margin-left: auto; }
+  .m2 .lnk { min-height: 28px; padding: 2px 4px; font-size: 13px; }
+}

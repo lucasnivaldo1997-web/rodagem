@@ -100,6 +100,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   const [extra, setExtra] = useState('');
   const [ord, setOrd] = useState(def.ordem);
   const [pag, setPag] = useState(0);
+  const [tudo, setTudo] = useState(false);
   const [form, setForm] = useState(null);
   const [apagar, setApagar] = useState(null);
 
@@ -144,9 +145,15 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   }, [rows, busca, centro, extra, ord, vMap, base.motoristas, def, temVeic, filtroExtra, calc]);
 
   const cols = def.campos.filter((c) => c.lista || c.t === 'veiculo' || c.k === 'data');
+  // Lista compacta no celular: uma linha com o nome e o valor, outra com data/categoria/parcela
+  const cValor = cols.find((c) => c.k === 'valor');
+  const cTitulo = cValor && (cols.find((c) => c.k === 'descricao') || cols.find((c) => c.t === 'select' || !c.t));
+  const compacta = !!(cValor && cTitulo && !colunasExtra.length);
+  const cMeta = compacta ? cols.filter((c) => c !== cValor && c !== cTitulo) : [];
   const totalValor = !def.semTotal && def.campos.some((c) => c.k === 'valor') ? filtrados.reduce((s, r) => s + n(r.valor), 0) : null;
-  const pagina = filtrados.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
-  const paginas = Math.ceil(filtrados.length / POR_PAGINA);
+  const porPag = tudo ? Math.max(filtrados.length, 1) : POR_PAGINA;
+  const pagina = filtrados.slice(pag * porPag, (pag + 1) * porPag);
+  const paginas = Math.ceil(filtrados.length / porPag);
 
   async function salvar(o, id) {
     if (id) {
@@ -200,16 +207,28 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
         ) : (
           <>
             <div className="scroll">
-              <table className="stack">
+              <table className={'stack' + (compacta ? ' compacta' : '')}>
                 <thead><tr>
-                  {cols.map((c) => <th key={c.k} className={'ord' + (['money', 'num', 'int'].includes(c.t) ? ' n' : '')} onClick={() => ordenar(c.k)}>{c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
-                  {colunasExtra.map((c) => <th key={c.k} className="n ord" onClick={() => ordenar(c.k)}>{c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
+                  {cols.map((c) => <th key={c.k} className={'ord' + (['money', 'num', 'int'].includes(c.t) ? ' n' : '')} onClick={() => ordenar(c.k)}>{c.lc || c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
+                  {colunasExtra.map((c) => <th key={c.k} className="n ord" onClick={() => ordenar(c.k)}>{c.lc || c.l}{ord[0] === c.k ? (ord[1] ? ' ↑' : ' ↓') : ''}</th>)}
                   {(podeLancar || admin) && <th aria-label="Ações" />}
                 </tr></thead>
                 <tbody>
                   {pagina.map((r) => (
                     <tr key={r.id} className={linkLinha ? 'clicavel' : ''} onClick={linkLinha ? (e) => { if (!e.target.closest('button')) router.push(linkLinha(r)); } : undefined}>
-                      {cols.map((c) => <td key={c.k} data-l={c.l} className={['money', 'num', 'int'].includes(c.t) ? 'n' : ''}>{mostra(c, r, base)}</td>)}
+                      {cols.map((c) => <td key={c.k} data-l={c.l} className={['money', 'num', 'int'].includes(c.t) ? 'n' : ''}>{c.k === 'descricao' && r[c.k] ? <span className="corta" title={r[c.k]}>{r[c.k]}</span> : mostra(c, r, base)}</td>)}
+                      {compacta && (
+                        <td className="m">
+                          <div className="m1"><span className="corta">{r[cTitulo.k] || '—'}</span><b>{mostra(cValor, r, base)}</b></div>
+                          <div className="m2">
+                            {cMeta.map((c) => { const v = mostra(c, r, base); return v === '' || v == null ? null : <span key={c.k}>{v}</span>; })}
+                            {(podeLancar || admin) && <span className="m3">
+                              {podeLancar && <button className="lnk" onClick={() => setForm(r)}>Editar</button>}
+                              {admin && <button className="lnk del" onClick={() => setApagar(r)}>Excluir</button>}
+                            </span>}
+                          </div>
+                        </td>
+                      )}
                       {colunasExtra.map((c) => <td key={c.k} data-l={c.l} className="n">{c.v(r, calc)}</td>)}
                       {(podeLancar || admin) && (
                         <td data-l="" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
@@ -222,12 +241,13 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
                 </tbody>
               </table>
             </div>
-            {paginas > 1 && (
+            {(paginas > 1 || tudo) && (
               <div className="rodape-tab">
-                <span>Mostrando {pag * POR_PAGINA + 1} a {Math.min((pag + 1) * POR_PAGINA, filtrados.length)} de {filtrados.length}</span>
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <button className="btn peq" disabled={!pag} onClick={() => setPag(pag - 1)}>Anterior</button>
-                  <button className="btn peq" disabled={pag >= paginas - 1} onClick={() => setPag(pag + 1)}>Próxima</button>
+                <span>{tudo ? `Mostrando todos os ${filtrados.length}` : `Mostrando ${pag * POR_PAGINA + 1} a ${Math.min((pag + 1) * POR_PAGINA, filtrados.length)} de ${filtrados.length}`}</span>
+                <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {!tudo && <button className="btn peq" disabled={!pag} onClick={() => setPag(pag - 1)}>Anterior</button>}
+                  {!tudo && <button className="btn peq" disabled={pag >= paginas - 1} onClick={() => setPag(pag + 1)}>Próxima</button>}
+                  <button className="btn peq" onClick={() => { setTudo(!tudo); setPag(0); }}>{tudo ? 'Mostrar de 50 em 50' : 'Mostrar tudo'}</button>
                 </span>
               </div>
             )}

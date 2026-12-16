@@ -128,7 +128,7 @@ export default function Tudo() {
       <div className="tabela">
         {!lista ? <div className="vazio">Carregando…</div> : !lista.length ? <div className="vazio">Nenhum gasto neste período.</div> : (
           <div className="scroll">
-            <table className="stack">
+            <table className="stack compacta">
               <thead><tr><th>Data</th><th>Origem</th><th>Categoria</th><th>Descrição</th><th>Pagamento</th><th>Parcela</th><th className="n">Valor</th><th>Anexo</th><th /></tr></thead>
               <tbody>
                 {lista.map((r) => (
@@ -136,12 +136,21 @@ export default function Tudo() {
                     <td data-l="Data">{dataBR(r.data)}</td>
                     <td data-l="Origem">{r.origem}</td>
                     <td data-l="Categoria">{r.categoria}</td>
-                    <td data-l="Descrição">{r.descricao}</td>
+                    <td data-l="Descrição"><span className="corta" title={r.descricao}>{r.descricao}</span></td>
                     <td data-l="Pagamento">{r.forma}</td>
                     <td data-l="Parcela">{r.parcela && <span className="tag azul">{r.parcela}</span>}</td>
                     <td data-l="Valor" className="n">{brl(r.valor)}</td>
                     <td data-l="Anexo">{mostra(FOTO, r, base)}</td>
                     <td data-l=""><Link className="lnk" href={TABS[r.tab].link}>Abrir aba</Link></td>
+                    <td className="m">
+                      <div className="m1"><span className="corta">{r.descricao || r.categoria}</span><b>{brl(r.valor)}</b></div>
+                      <div className="m2">
+                        <span>{dataBR(r.data)}</span><span>{r.origem}</span><span>{r.categoria}</span>
+                        {r.parcela && <span className="tag azul">{r.parcela}</span>}
+                        {r.comprovante && <span>{mostra(FOTO, r, base)}</span>}
+                        <span className="m3"><Link className="lnk" href={TABS[r.tab].link}>Abrir aba</Link></span>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
