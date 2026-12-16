@@ -15,10 +15,9 @@ const MENU_EMPRESA = [
   ['Administração', [['/importar', 'Importar planilha', 'lancar'], ['/usuarios', 'Usuários', 'admin']]],
 ];
 const MENU_PESSOAL = [
-  ['Visão geral', [['/tudo', 'Todos os gastos'], ['/', 'Painel'], ['/relatorios', 'Relatórios']]],
-  ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas']]],
-  ['Meus veículos', [['/veiculos', 'Veículos'], ['/lembretes', 'Lembretes de manutenção']]],
-  ['Pessoal', [['/meu-dinheiro', 'Meu dinheiro'], ['/meus-gastos', 'Meus gastos']]],
+  ['Visão geral', [['/tudo', 'Todos os gastos'], ['/meu-dinheiro', 'Meu dinheiro'], ['/meus-gastos', 'Meus gastos']]],
+  ['Veículos', [['/', 'Painel dos veículos'], ['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas'], ['/lembretes', 'Lembretes'], ['/veiculos', 'Meus veículos']]],
+  ['Análises', [['/relatorios', 'Relatórios']]],
 ];
 const MENU = PESSOAL ? MENU_PESSOAL : MENU_EMPRESA;
 const PUBLICAS = ['/login', '/senha'];
@@ -127,7 +126,7 @@ export default function App({ children }) {
             <Marca curta />
             {DEMO && <span className="demo">Modo demonstração: dados de exemplo</span>}
           </header>
-          <main>{base.ok ? children : <div className="carregando">Carregando a frota…</div>}</main>
+          <main>{base.ok ? children : <div className="carregando">Carregando…</div>}</main>
         </div>
         {menu && <div className="veu" onClick={() => setMenu(false)} />}
       </div>
@@ -139,8 +138,8 @@ export default function App({ children }) {
 export function Marca({ curta }) {
   return (
     <span className={curta ? 'marca curta' : 'marca'}>
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="3" /><circle cx="16" cy="16" r="4" fill="currentColor" /><path d="M16 3v9M16 20v9M3 16h9M20 16h9" stroke="currentColor" strokeWidth="3" /></svg>
-      Rodagem
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9.5 12.5 24 27 6.5" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="27" cy="6.5" r="3.4" fill="currentColor" /><path d="M5 27.5h22" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity=".45" /></svg>
+      <span>Visio<em>Cash</em></span>
     </span>
   );
 }

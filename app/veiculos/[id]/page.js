@@ -58,7 +58,7 @@ export default function Veiculo() {
           <div><span>Gasto nos últimos 12 meses</span><b>{c ? brl(c.total) : '—'}</b></div>
           <div><span>Custo por km</span><b>{c?.custoKm ? brl(c.custoKm) : '—'}</b></div>
           <div><span>Consumo médio</span><b>{c?.kml ? num(c.kml, 1) + ' km/l' : '—'}</b>{v.meta_km_l ? <span>meta {num(v.meta_km_l, 1)} km/l</span> : null}</div>
-          {docs.map(([l, x]) => <div key={l}><span>{l}</span><b style={{ color: diasAte(x) < 0 ? 'var(--rosa)' : diasAte(x) <= 30 ? '#ffc65c' : '#fff' }}>{dataBR(x)}</b></div>)}
+          {docs.map(([l, x]) => <div key={l}><span>{l}</span><b style={{ color: diasAte(x) < 0 ? '#ff8a6b' : diasAte(x) <= 30 ? '#ffc65c' : '#fff' }}>{dataBR(x)}</b></div>)}
         </div>
         {c && (
           <div className="legenda">

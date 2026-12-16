@@ -2,11 +2,11 @@ import App from '@/components/App';
 import './globals.css';
 
 export const metadata = {
-  title: 'Rodagem',
-  description: 'Meus veículos, gastos e dinheiro.',
-  appleWebApp: { capable: true, title: 'Rodagem', statusBarStyle: 'black' },
+  title: 'VisioCash',
+  description: 'Seu dinheiro, gastos e veículos num só painel.',
+  appleWebApp: { capable: true, title: 'VisioCash', statusBarStyle: 'black' },
 };
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0a2540' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b3b38' };
 
 export default function RootLayout({ children }) {
   return (

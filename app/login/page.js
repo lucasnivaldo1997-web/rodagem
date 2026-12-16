@@ -39,19 +39,13 @@ export default function Login() {
       <section className="lado">
         <Marca />
         <div>
-          <h1>{PESSOAL ? <>Quanto custa o seu carro, <b>na ponta do lápis.</b></> : <>A frota inteira, <b>em um só lugar.</b></>}</h1>
-          <p>{PESSOAL ? 'Abastecimentos, manutenções, multas e documentos de cada veículo, com consumo, custo por km e avisos antes de vencer.' : 'Abastecimentos, manutenções, multas, checklists e custos por veículo e centro de custo, com avisos antes de vencer.'}</p>
+          <h1>{PESSOAL ? <>Enxergue para onde vai <b>cada real.</b></> : <>A frota inteira, <b>em um só lugar.</b></>}</h1>
+          <p>{PESSOAL ? 'Casa, faculdade, cartão, Pix, carro e moto num só painel: o que entrou, o que saiu, parcelas, comprovantes e avisos antes de vencer.' : 'Abastecimentos, manutenções, multas, checklists e custos por veículo e centro de custo, com avisos antes de vencer.'}</p>
         </div>
         <svg className="estrada" viewBox="0 0 520 170" aria-hidden="true">
-          <path d="M0 150 C 140 150, 200 40, 520 30" stroke="#123457" strokeWidth="44" fill="none" />
-          <path d="M0 150 C 140 150, 200 40, 520 30" stroke="#8fd3ff" strokeWidth="3" strokeDasharray="18 16" fill="none" />
-          <g transform="translate(300 52) rotate(-12)">
-            <rect x="0" y="-26" width="86" height="30" rx="8" fill="#ff5c8a" />
-            <rect x="16" y="-42" width="46" height="20" rx="6" fill="#ff5c8a" />
-            <rect x="22" y="-38" width="16" height="12" rx="2" fill="#0a2540" opacity=".5" />
-            <rect x="42" y="-38" width="16" height="12" rx="2" fill="#0a2540" opacity=".5" />
-            <circle cx="20" cy="6" r="9" fill="#fff" /><circle cx="68" cy="6" r="9" fill="#fff" />
-          </g>
+          {[[20, 70], [90, 100], [160, 60], [230, 120], [300, 95], [370, 140]].map(([x, h]) => <rect key={x} x={x} y={160 - h} width="44" height={h} rx="8" fill="#13524d" />)}
+          <path d="M42 118 L112 92 L182 126 L252 64 L322 80 L392 30 L470 12" stroke="#7fe3c6" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="470" cy="12" r="9" fill="#f2b84b" />
         </svg>
       </section>
       <form onSubmit={enviar}>

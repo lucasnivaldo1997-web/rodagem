@@ -61,7 +61,7 @@ export default function Painel() {
 
   if (!base.veiculos.length) return (
     <div className="faixa">
-      <h1>Bem-vindo ao Rodagem</h1>
+      <h1>Bem-vindo ao VisioCash</h1>
       <p>{PESSOAL ? 'Comece cadastrando os seus veículos. Depois é só lançar abastecimentos e gastos que o painel calcula consumo, custo por km e o total do mês.' : 'Comece cadastrando os veículos da frota. Se você já tem uma planilha com as placas, use a importação para trazer tudo de uma vez.'}</p>
       <div className="rapidos" style={{ margin: 0 }}>
         <Link className="btn pri" href="/veiculos">Cadastrar veículos</Link>

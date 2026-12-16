@@ -1,14 +1,14 @@
 // Deixa o site "instalável" no celular: vira um ícone na tela inicial e abre em tela cheia
 export default function manifest() {
   return {
-    name: 'Rodagem',
-    short_name: 'Rodagem',
-    description: 'Meus veículos, gastos e dinheiro',
+    name: 'VisioCash',
+    short_name: 'VisioCash',
+    description: 'Seu dinheiro, gastos e veículos num só painel',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0a2540',
-    theme_color: '#0a2540',
+    background_color: '#0b3b38',
+    theme_color: '#0b3b38',
     lang: 'pt-BR',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

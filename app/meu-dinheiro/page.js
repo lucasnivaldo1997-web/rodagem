@@ -81,7 +81,7 @@ export default function MeuDinheiro() {
         </div>
         {!a ? <p>Carregando…</p> : (
           <>
-            <div className="total-mes" style={{ color: a.sobrou < 0 ? 'var(--rosa)' : undefined }}>{brl(a.sobrou)}<small>{a.sobrou < 0 ? 'gastei mais do que entrou' : 'sobrou no mês (entrou menos gastou)'}</small></div>
+            <div className="total-mes" style={{ color: a.sobrou < 0 ? '#ff8a6b' : undefined }}>{brl(a.sobrou)}<small>{a.sobrou < 0 ? 'gastei mais do que entrou' : 'sobrou no mês (entrou menos gastou)'}</small></div>
             <div className="kpis">
               <div><span>Entrou</span><b>{brl(a.entrou)}</b></div>
               <div><span>Gastei</span><b>{brl(a.gastou)}</b></div>
