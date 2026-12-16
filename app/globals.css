@@ -198,3 +198,8 @@ tfoot td { font-weight: 800; background: #f8fafc; border-top: 2px solid var(--li
 .aguarde .marca { color: var(--mar); }
 .aguarde .marca svg { color: var(--rosa); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.foto-campo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.foto-campo .btn { padding: 6px 12px; }
+.abas { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
+.abas button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--mar); cursor: pointer; }
+.abas button.ativa { background: var(--mar); border-color: var(--mar); color: #fff; }

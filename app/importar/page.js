@@ -26,7 +26,7 @@ export default function Importar() {
   const [prev, setPrev] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const def = TABELAS[tipo];
-  const campos = def.campos.filter((c) => !c.so && c.t !== 'itens');
+  const campos = def.campos.filter((c) => !c.so && c.t !== 'itens' && c.t !== 'foto');
 
   function modelo() {
     const ex = { placa: 'ABC1D23', marca: 'Fiat', modelo: 'Strada 1.3', ano: '2022', tipo: 'Utilitário', combustivel: 'Flex', centro_custo_id: 'Comercial', status: 'Ativo', km_inicial: '45200', nome: 'Maria Silva', validade_cnh: '15/08/2027', categoria: 'B', data: '05/12/2026', veiculo_id: 'ABC1D23', motorista_id: 'Maria Silva', km: '45650', litros: '38,5', valor: '230,90', tanque_cheio: 'Sim', infracao: 'Excesso de velocidade até 20%', vencimento: '20/01/2027', tipo_d: 'Manutenção', categoria_d: 'Troca de óleo' };

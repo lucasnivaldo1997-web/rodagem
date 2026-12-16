@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from './App';
 import { brl, n, num, ITENS_CHECKLIST } from '@/lib/calc';
+import { api } from '@/lib/backend';
 
 // Formulário genérico: monta os campos a partir da definição em lib/schemas.js
 export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extra, multiVeiculo }) {
@@ -99,13 +100,15 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
                 {c.o.map((op) => <option key={op} value={op}>{op || '—'}</option>)}
               </select>
             );
+            else if (c.t === 'foto') input = <CampoFoto id={id} valor={val} onChange={(x) => set(c.k, x)} />;
             else if (c.t === 'text') input = <textarea id={id} value={val} onChange={(e) => set(c.k, e.target.value)} rows={2} />;
             else input = (
               <input id={id} value={val} placeholder={c.ph || ''} onChange={(e) => set(c.k, e.target.value)}
                 type={c.t === 'date' ? 'date' : 'text'} inputMode={['num', 'money', 'int'].includes(c.t) ? 'decimal' : undefined}
                 style={c.up ? { textTransform: 'uppercase' } : undefined} />
             );
-            const largo = c.t === 'text' || c.t === 'veiculo';
+            const largo = c.t === 'text' || c.t === 'veiculo' || c.t === 'foto';
+            if (c.t === 'foto') return <div key={c.k} className="campo largo">{c.l}{input}</div>;
             return (
               <label key={c.k} className={largo ? 'campo largo' : 'campo'} htmlFor={id}>
                 {c.l}{c.req ? ' *' : ''}
@@ -133,4 +136,35 @@ export function dicaAbastecimento(v, veic) {
   if (l && val) p.push(`Preço: ${brl(val / l)} por litro`);
   if (veic && km > n(veic.km_atual) && l && v.tanque_cheio) p.push(`Consumo aproximado: ${num((km - n(veic.km_atual)) / l, 1)} km/l (se o último abastecimento também encheu o tanque)`);
   return p.length ? <p className="dica">{p.join(' · ')}</p> : null;
+}
+
+// Campo de foto do comprovante: no celular abre a câmera ou a galeria
+function CampoFoto({ id, valor, onChange }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  async function escolher(e) {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    setErro(''); setEnviando(true);
+    try { onChange(await api.enviarFoto(f)); } catch (e2) { setErro(e2.message); }
+    setEnviando(false);
+  }
+  async function ver() {
+    try { window.open(await api.linkFoto(valor), '_blank', 'noopener'); } catch (e2) { setErro(e2.message); }
+  }
+  return (
+    <span className="foto-campo">
+      {valor ? (
+        <>
+          <span className="tag ok">Comprovante anexado</span>
+          <button type="button" className="btn" onClick={ver}>Ver</button>
+          <button type="button" className="btn" onClick={() => onChange('')}>Tirar</button>
+        </>
+      ) : (
+        <label className="btn" htmlFor={id} style={{ cursor: 'pointer' }}>{enviando ? 'Enviando…' : '📷 Tirar foto ou escolher arquivo'}</label>
+      )}
+      <input id={id} type="file" accept="image/*,application/pdf" onChange={escolher} disabled={enviando} style={{ display: 'none' }} />
+      {erro && <small style={{ color: 'var(--perigo)' }}>{erro}</small>}
+    </span>
+  );
 }

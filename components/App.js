@@ -18,7 +18,7 @@ const MENU_PESSOAL = [
   ['Visão geral', [['/', 'Painel'], ['/relatorios', 'Relatórios']]],
   ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas']]],
   ['Meus veículos', [['/veiculos', 'Veículos'], ['/lembretes', 'Lembretes de manutenção']]],
-  ['Pessoal', [['/meus-gastos', 'Meus gastos']]],
+  ['Pessoal', [['/meu-dinheiro', 'Meu dinheiro'], ['/meus-gastos', 'Meus gastos']]],
 ];
 const MENU = PESSOAL ? MENU_PESSOAL : MENU_EMPRESA;
 const PUBLICAS = ['/login', '/senha'];
@@ -37,6 +37,7 @@ export default function App({ children }) {
     setToast({ msg, erro }); clearTimeout(window.__t); window.__t = setTimeout(() => setToast(null), 3500);
   }, []);
 
+  useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); }, []);
   useEffect(() => {
     api.user().then(setUser);
     return api.onAuth(setUser);

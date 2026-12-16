@@ -10,9 +10,15 @@ import { baixarCSV, numCSV } from '@/lib/csv';
 
 const POR_PAGINA = 50;
 
+function VerFoto({ caminho }) {
+  const { avisar } = useApp();
+  return <button type="button" className="lnk" onClick={async () => { try { window.open(await api.linkFoto(caminho), '_blank', 'noopener'); } catch (e) { avisar(e.message, true); } }}>📎 Ver</button>;
+}
+
 // Mostra um valor na tabela de acordo com o tipo do campo
 export function mostra(c, r, base) {
   const x = r[c.k];
+  if (c.t === 'foto') return x ? <VerFoto caminho={x} /> : '';
   if (c.t === 'veiculo') { const v = base.veiculos.find((y) => y.id === x); return v ? <span className="placa">{v.placa}</span> : '—'; }
   if (c.t === 'motorista') return base.motoristas.find((y) => y.id === x)?.nome || '';
   if (c.t === 'centro') return base.centros.find((y) => y.id === x)?.nome || '';
@@ -33,6 +39,7 @@ function textoCSV(c, r, base) {
   if (['money', 'num', 'int'].includes(c.t)) return numCSV(x);
   if (c.t === 'date') return dataBR(x);
   if (c.t === 'bool') return x ? 'Sim' : 'Não';
+  if (c.t === 'foto') return x ? 'Sim' : '';
   if (c.t === 'itens') return Object.entries(x || {}).filter(([, s]) => s === 'Problema').map(([k]) => k).join(', ');
   return x ?? '';
 }
@@ -51,6 +58,11 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   const [pag, setPag] = useState(0);
   const [form, setForm] = useState(null);
   const [apagar, setApagar] = useState(null);
+
+  // Atalho do app no celular: ?novo=1 já abre o formulário
+  useEffect(() => {
+    if (podeLancar && new URLSearchParams(location.search).get('novo') === '1') { setForm({}); history.replaceState(null, '', location.pathname); }
+  }, [podeLancar]);
 
   const carregar = useCallback(async () => {
     try {
@@ -88,7 +100,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   }, [rows, busca, centro, extra, ord, vMap, base.motoristas, def, temVeic, filtroExtra, calc]);
 
   const cols = def.campos.filter((c) => c.lista || c.t === 'veiculo' || c.k === 'data');
-  const totalValor = def.campos.some((c) => c.k === 'valor') ? filtrados.reduce((s, r) => s + n(r.valor), 0) : null;
+  const totalValor = !def.semTotal && def.campos.some((c) => c.k === 'valor') ? filtrados.reduce((s, r) => s + n(r.valor), 0) : null;
   const pagina = filtrados.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
   const paginas = Math.ceil(filtrados.length / POR_PAGINA);
 
@@ -101,7 +113,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
     aoSalvar?.();
   }
   async function excluir() {
-    try { await api.remove(tabela, apagar.id); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
+    try { await api.remove(tabela, apagar.id); if (apagar.comprovante) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
     catch (e) { avisar(e.message, true); setApagar(null); }
   }
   function exportar() {

@@ -2,8 +2,9 @@ import App from '@/components/App';
 import './globals.css';
 
 export const metadata = {
-  title: 'Rodagem | Gestão de frota',
-  description: 'Controle de veículos, abastecimentos, manutenções, multas e custos da frota.',
+  title: 'Rodagem',
+  description: 'Meus veículos, gastos e dinheiro.',
+  appleWebApp: { capable: true, title: 'Rodagem', statusBarStyle: 'black' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0a2540' };
 
