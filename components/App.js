@@ -18,6 +18,7 @@ const MENU_PESSOAL = [
   ['Visão geral', [['/', 'Painel'], ['/relatorios', 'Relatórios']]],
   ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas']]],
   ['Meus veículos', [['/veiculos', 'Veículos'], ['/lembretes', 'Lembretes de manutenção']]],
+  ['Pessoal', [['/meus-gastos', 'Meus gastos']]],
 ];
 const MENU = PESSOAL ? MENU_PESSOAL : MENU_EMPRESA;
 const PUBLICAS = ['/login', '/senha'];

@@ -101,7 +101,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
     aoSalvar?.();
   }
   async function excluir() {
-    try { await api.remove(tabela, apagar.id); avisar('Excluído.'); setApagar(null); carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); }
+    try { await api.remove(tabela, apagar.id); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
     catch (e) { avisar(e.message, true); setApagar(null); }
   }
   function exportar() {
