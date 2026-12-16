@@ -5,10 +5,34 @@ import { useApp } from './App';
 import Form from './Form';
 import { api } from '@/lib/backend';
 import { TABELAS } from '@/lib/schemas';
-import { brl, dataBR, num, n, hoje, somaDias } from '@/lib/calc';
+import { brl, dataBR, num, n, hoje, somaDias, somaMeses, fimDoMes } from '@/lib/calc';
 import { baixarCSV, numCSV } from '@/lib/csv';
 
 const POR_PAGINA = 50;
+
+// Compra parcelada no crédito: vira uma linha por parcela, cada uma no mês em que vence
+export function dividirParcelas(o) {
+  const { primeira_parcela, ...base } = o;
+  const qtd = Math.round(n(o.parcelas));
+  if (!(o.forma_pagamento === 'Crédito' && qtd > 1)) return { ...base, parcelas: null };
+  const total = n(o.valor);
+  const cada = Math.floor((total / qtd) * 100) / 100;
+  const compra = crypto.randomUUID();
+  const mes0 = primeira_parcela || o.data.slice(0, 7);
+  const dia = Number(o.data.slice(8, 10));
+  return Array.from({ length: qtd }, (_, i) => {
+    const mes = somaMeses(mes0 + '-15', i).slice(0, 7);
+    const ultimo = Number(fimDoMes(mes).slice(8, 10));
+    return {
+      ...base,
+      data: `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`,
+      valor: i === qtd - 1 ? Math.round((total - cada * (qtd - 1)) * 100) / 100 : cada,
+      parcela: i + 1, parcelas: qtd, compra_id: compra, valor_compra: total,
+      ...(i > 0 && 'km' in base ? { km: null } : {}),
+      ...(i > 0 && 'comprovante' in base ? { comprovante: base.comprovante } : {}),
+    };
+  });
+}
 
 // Abre a janela na hora do toque (o iPhone bloqueia janelas abertas depois de esperar a internet)
 export function abrirFoto(caminho, erro) {
@@ -25,6 +49,7 @@ function VerFoto({ caminho }) {
 export function mostra(c, r, base) {
   const x = r[c.k];
   if (c.t === 'foto') return x ? <VerFoto caminho={x} /> : '';
+  if (c.t === 'parcela') return r.parcelas > 1 ? <span className="tag azul" title={`Compra de ${brl(r.valor_compra)} em ${r.parcelas}x`}>{r.parcela}/{r.parcelas}</span> : '';
   if (c.t === 'veiculo') { const v = base.veiculos.find((y) => y.id === x); return v ? <span className="placa">{v.placa}</span> : '—'; }
   if (c.t === 'motorista') return base.motoristas.find((y) => y.id === x)?.nome || '';
   if (c.t === 'centro') return base.centros.find((y) => y.id === x)?.nome || '';
@@ -46,6 +71,7 @@ function textoCSV(c, r, base) {
   if (c.t === 'date') return dataBR(x);
   if (c.t === 'bool') return x ? 'Sim' : 'Não';
   if (c.t === 'foto') return x ? 'Sim' : '';
+  if (c.t === 'parcela') return r.parcelas > 1 ? `${r.parcela}/${r.parcelas}` : '';
   if (c.t === 'itens') return Object.entries(x || {}).filter(([, s]) => s === 'Problema').map(([k]) => k).join(', ');
   return x ?? '';
 }
@@ -56,7 +82,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   const { base, podeLancar, admin, avisar, recarregarBase } = useApp();
   const [rows, setRows] = useState(null);
   const [de, setDe] = useState(somaDias(hoje(), -90));
-  const [ate, setAte] = useState(hoje());
+  const [ate, setAte] = useState(def.futuro ? fimDoMes(somaMeses(hoje(), 12).slice(0, 7)) : hoje());
   const [busca, setBusca] = useState('');
   const [centro, setCentro] = useState('');
   const [extra, setExtra] = useState('');
@@ -112,14 +138,14 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
 
   async function salvar(o, id) {
     if (id) await api.update(tabela, id, o);
-    else await api.insert(tabela, o);
+    else await api.insert(tabela, dividirParcelas(o));
     setForm(null); avisar('Salvo!');
     await carregar();
     if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela) || o.km) recarregarBase();
     aoSalvar?.();
   }
-  async function excluir() {
-    try { await api.remove(tabela, apagar.id); if (apagar.comprovante) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
+  async function excluir(todas) {
+    try { if (apagar.compra_id && todas === true) await api.removeOnde(tabela, 'compra_id', apagar.compra_id); else await api.remove(tabela, apagar.id); if (apagar.comprovante) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
     catch (e) { avisar(e.message, true); setApagar(null); }
   }
   function exportar() {
@@ -197,7 +223,16 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
           <div className="modal">
             <h2>Excluir {def.fem ? 'esta' : 'este'} {def.singular}?</h2>
             <p className="mudo">{tabela === 'veiculos' ? 'Todos os lançamentos deste veículo também serão apagados. ' : ''}Isso não pode ser desfeito.</p>
-            <div className="botoes"><button className="btn" onClick={() => setApagar(null)}>Cancelar</button><button className="btn perigo" onClick={excluir}>Excluir</button></div>
+            {apagar.parcelas > 1 && <p>Esta é a parcela {apagar.parcela} de {apagar.parcelas} de uma compra de {brl(apagar.valor_compra)}.</p>}
+            <div className="botoes">
+              <button className="btn" onClick={() => setApagar(null)}>Cancelar</button>
+              {apagar.parcelas > 1 && apagar.compra_id ? (
+                <>
+                  <button className="btn perigo" onClick={() => excluir(false)}>Só esta parcela</button>
+                  <button className="btn perigo" onClick={() => excluir(true)}>As {apagar.parcelas} parcelas</button>
+                </>
+              ) : <button className="btn perigo" onClick={() => excluir(false)}>Excluir</button>}
+            </div>
           </div>
         </div>
       )}

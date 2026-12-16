@@ -34,7 +34,8 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
     e.preventDefault(); setErro('');
     const o = {};
     for (const c of campos) {
-      if (c.so) continue;
+      if (c.so || (c.soNovo && inicial?.id)) continue;
+      if (c.se && !c.se(v)) { if (!c.virtual) o[c.k] = null; continue; }
       let x = v[c.k];
       if (c.t === 'num' || c.t === 'money' || c.t === 'int') x = x === '' || x === null ? null : c.t === 'int' ? Math.round(n(x)) : n(x);
       else if (c.t === 'date' || c.t === 'veiculo' || c.t === 'motorista' || c.t === 'centro') x = x || null;
@@ -49,6 +50,7 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
   }
 
   const set = (k, x) => setV((s) => ({ ...s, [k]: x }));
+  const oculto = (c) => c.so || (c.soNovo && inicial?.id) || (c.se && !c.se(v));
 
   return (
     <div className="modal-fundo" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
@@ -56,7 +58,7 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
         <div className="topo"><h2 style={{ margin: 0 }}>{titulo}</h2><button type="button" className="x" aria-label="Fechar" onClick={onFechar}>×</button></div>
         <div className="campos">
           {campos.map((c) => {
-            if (c.so) return null;
+            if (oculto(c)) return null;
             const id = 'f_' + c.k;
             const val = v[c.k] ?? '';
             if (c.t === 'bool') return <label key={c.k} className="check"><input type="checkbox" checked={!!val} onChange={(e) => set(c.k, e.target.checked)} />{c.l}</label>;
@@ -105,7 +107,7 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
             else if (c.t === 'text') input = <textarea id={id} value={val} onChange={(e) => set(c.k, e.target.value)} rows={2} />;
             else input = (
               <input id={id} value={val} placeholder={c.ph || ''} onChange={(e) => set(c.k, e.target.value)}
-                type={c.t === 'date' ? 'date' : 'text'} inputMode={['num', 'money', 'int'].includes(c.t) ? 'decimal' : undefined}
+                type={c.t === 'date' ? 'date' : c.t === 'mes' ? 'month' : 'text'} inputMode={['num', 'money', 'int'].includes(c.t) ? 'decimal' : undefined}
                 style={c.up ? { textTransform: 'uppercase' } : undefined} />
             );
             const largo = c.t === 'text' || c.t === 'veiculo' || c.t === 'foto';
@@ -114,6 +116,7 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
               <label key={c.k} className={largo ? 'campo largo' : 'campo'} htmlFor={id}>
                 {c.l}{c.req ? ' *' : ''}
                 {input}
+                {c.k === 'parcelas' && n(v.parcelas) > 1 && n(v.valor) > 0 && <small>{v.parcelas}x de {brl(n(v.valor) / n(v.parcelas))}: cada parcela entra no mês em que vence</small>}
                 {c.k === 'km' && veic && <small>Último km registrado: {num(veic.km_atual)}{v.km && n(v.km) < n(veic.km_atual) ? ' (o km informado é menor; confira)' : ''}</small>}
               </label>
             );
