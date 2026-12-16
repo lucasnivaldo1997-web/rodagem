@@ -14,7 +14,13 @@ const POR_PAGINA = 50;
 export function dividirParcelas(o) {
   const { primeira_parcela, ...base } = o;
   const qtd = Math.round(n(o.parcelas));
-  if (!(o.forma_pagamento === 'Crédito' && qtd > 1)) return { ...base, parcelas: null };
+  if (o.forma_pagamento !== 'Crédito') return { ...base, parcelas: null };
+  if (!(qtd > 1)) {
+    // À vista no crédito: o gasto entra no mês da fatura
+    if (!primeira_parcela) return { ...base, parcelas: null };
+    const dia = Number(o.data.slice(8, 10)), ultimo = Number(fimDoMes(primeira_parcela).slice(8, 10));
+    return { ...base, parcelas: null, data: `${primeira_parcela}-${String(Math.min(dia, ultimo)).padStart(2, '0')}` };
+  }
   const total = n(o.valor);
   const cada = Math.floor((total / qtd) * 100) / 100;
   const compra = crypto.randomUUID();
