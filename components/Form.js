@@ -10,7 +10,7 @@ export default function Form({ titulo, campos, inicial, onSalvar, onFechar, extr
     const o = {};
     for (const c of campos) {
       if (inicial && inicial[c.k] !== undefined && inicial[c.k] !== null) o[c.k] = inicial[c.k];
-      else o[c.k] = typeof c.def === 'function' ? c.def() : c.def ?? (c.t === 'bool' ? false : c.t === 'itens' ? {} : '');
+      else o[c.k] = typeof c.def === 'function' ? c.def() : c.def ?? (c.t === 'bool' ? false : c.t === 'itens' ? {} : c.t === 'select' ? c.o[0] : '');
     }
     if (inicial?.id) o.id = inicial.id;
     return o;
