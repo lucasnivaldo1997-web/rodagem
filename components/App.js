@@ -15,7 +15,7 @@ const MENU_EMPRESA = [
   ['Administração', [['/importar', 'Importar planilha', 'lancar'], ['/usuarios', 'Usuários', 'admin']]],
 ];
 const MENU_PESSOAL = [
-  ['Visão geral', [['/', 'Painel'], ['/relatorios', 'Relatórios']]],
+  ['Visão geral', [['/tudo', 'Todos os gastos'], ['/', 'Painel'], ['/relatorios', 'Relatórios']]],
   ['Lançamentos', [['/abastecimentos', 'Abastecimentos'], ['/despesas', 'Gastos e manutenções'], ['/multas', 'Multas']]],
   ['Meus veículos', [['/veiculos', 'Veículos'], ['/lembretes', 'Lembretes de manutenção']]],
   ['Pessoal', [['/meu-dinheiro', 'Meu dinheiro'], ['/meus-gastos', 'Meus gastos']]],

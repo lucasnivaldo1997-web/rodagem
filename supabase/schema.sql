@@ -301,3 +301,5 @@ alter table public.despesas add column if not exists forma_pagamento text, add c
 create index if not exists gasto_pessoal_compra on public.gastos_pessoais (compra_id);
 create index if not exists despesa_compra on public.despesas (compra_id);
 alter table public.despesas add column if not exists obs text;
+-- Forma de pagamento no abastecimento (para o painel "Todos os gastos" e a conferência do cartão)
+alter table public.abastecimentos add column if not exists forma_pagamento text;
