@@ -49,6 +49,7 @@ function VerFoto({ caminho }) {
 export function mostra(c, r, base) {
   const x = r[c.k];
   if (c.t === 'foto') return x ? <VerFoto caminho={x} /> : '';
+  if (c.t === 'text') return x ? <span className="obs" title={x}>{x}</span> : '';
   if (c.t === 'parcela') return r.parcelas > 1 ? <span className="tag azul" title={`Compra de ${brl(r.valor_compra)} em ${r.parcelas}x`}>{r.parcela}/{r.parcelas}</span> : '';
   if (c.t === 'veiculo') { const v = base.veiculos.find((y) => y.id === x); return v ? <span className="placa">{v.placa}</span> : '—'; }
   if (c.t === 'motorista') return base.motoristas.find((y) => y.id === x)?.nome || '';
@@ -137,7 +138,16 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
   const paginas = Math.ceil(filtrados.length / POR_PAGINA);
 
   async function salvar(o, id) {
-    if (id) await api.update(tabela, id, o);
+    if (id) {
+      await api.update(tabela, id, o);
+      // Compra parcelada: anexo, descrição, categoria e observação valem para todas as parcelas
+      const atual = rows?.find((r) => r.id === id);
+      if (atual?.compra_id) {
+        const comum = {};
+        for (const k of ['comprovante', 'descricao', 'categoria', 'obs', 'fornecedor']) if (k in o) comum[k] = o[k];
+        if (Object.keys(comum).length) await api.updateOnde(tabela, 'compra_id', atual.compra_id, comum);
+      }
+    }
     else await api.insert(tabela, dividirParcelas(o));
     setForm(null); avisar('Salvo!');
     await carregar();
@@ -145,7 +155,7 @@ export default function Crud({ tabela, colunasExtra = [], calcular, filtroExtra,
     aoSalvar?.();
   }
   async function excluir(todas) {
-    try { if (apagar.compra_id && todas === true) await api.removeOnde(tabela, 'compra_id', apagar.compra_id); else await api.remove(tabela, apagar.id); if (apagar.comprovante) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
+    try { if (apagar.compra_id && todas === true) await api.removeOnde(tabela, 'compra_id', apagar.compra_id); else await api.remove(tabela, apagar.id); if (apagar.comprovante && (!apagar.compra_id || todas === true)) api.apagarFoto(apagar.comprovante).catch(() => {}); avisar('Excluído.'); setApagar(null); await carregar(); if (['veiculos', 'motoristas', 'centros_custo'].includes(tabela)) recarregarBase(); aoSalvar?.(); }
     catch (e) { avisar(e.message, true); setApagar(null); }
   }
   function exportar() {

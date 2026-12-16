@@ -203,3 +203,5 @@ tfoot td { font-weight: 800; background: #f8fafc; border-top: 2px solid var(--li
 .abas { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
 .abas button { font: inherit; font-size: 15px; font-weight: 600; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; color: var(--mar); cursor: pointer; }
 .abas button.ativa { background: var(--mar); border-color: var(--mar); color: #fff; }
+.obs { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--mudo); font-size: 14px; }
+@media (max-width: 700px) { .obs { max-width: none; white-space: normal; } }
