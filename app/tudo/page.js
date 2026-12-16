@@ -129,7 +129,7 @@ export default function Tudo() {
         {!lista ? <div className="vazio">Carregando…</div> : !lista.length ? <div className="vazio">Nenhum gasto neste período.</div> : (
           <div className="scroll">
             <table className="stack">
-              <thead><tr><th>Data</th><th>Origem</th><th>Categoria</th><th>Descrição</th><th>Pagamento</th><th>Parcela</th><th className="n">Valor</th><th>Anexo</th><th>Observações</th><th /></tr></thead>
+              <thead><tr><th>Data</th><th>Origem</th><th>Categoria</th><th>Descrição</th><th>Pagamento</th><th>Parcela</th><th className="n">Valor</th><th>Anexo</th><th /></tr></thead>
               <tbody>
                 {lista.map((r) => (
                   <tr key={r.id}>
@@ -141,7 +141,6 @@ export default function Tudo() {
                     <td data-l="Parcela">{r.parcela && <span className="tag azul">{r.parcela}</span>}</td>
                     <td data-l="Valor" className="n">{brl(r.valor)}</td>
                     <td data-l="Anexo">{mostra(FOTO, r, base)}</td>
-                    <td data-l="Observações">{r.obs && <span className="obs" title={r.obs}>{r.obs}</span>}</td>
                     <td data-l=""><Link className="lnk" href={TABS[r.tab].link}>Abrir aba</Link></td>
                   </tr>
                 ))}
